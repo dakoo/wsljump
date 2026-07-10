@@ -59,10 +59,20 @@ function d {
     ###########################################################################
     if ($action -eq "-") {
 
+        $exists = Get-Content $global:d_mapFile |
+            Where-Object { $_ -match "^$aliasName = " }
+
+        if (-not $exists) {
+
+            Write-Host "Alias '$aliasName' not found."
+
+            return
+        }
+
         $lines = Get-Content $global:d_mapFile |
             Where-Object { -not $_.StartsWith("$aliasName = ") }
 
-        $lines | Set-Content $global:d_mapFile
+        Set-Content -Path $global:d_mapFile -Value $lines
 
         Write-Host "Removed: $aliasName"
 

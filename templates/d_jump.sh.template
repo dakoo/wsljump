@@ -44,6 +44,11 @@ d() {
     ###########################################################################
     if [ "$1" = "-" ]; then
 
+        if ! LC_ALL=C grep -q "^$2 = " "$_d_mapFile"; then
+            echo "Alias '$2' not found."
+            return 1
+        fi
+
         sed -i "/^$2 = /d" "$_d_mapFile"
 
         echo "Removed: $2"
