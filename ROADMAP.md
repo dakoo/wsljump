@@ -2,44 +2,6 @@
 
 ## Version 1.1
 
-### Shell Completion
-
-Add Tab completion.
-
-WSL
-
-```
-d <TAB>
-```
-
-PowerShell
-
-```
-d <TAB>
-```
-
-Completion should suggest existing aliases.
-
-Examples
-
-```
-d pro<TAB>
-
-↓
-
-project
-```
-
-For
-
-```
-d - <TAB>
-```
-
-completion should also suggest aliases.
-
----
-
 ### Help
 
 ```
@@ -144,18 +106,6 @@ but atomic.
 ---
 
 ## Version 2.0
-
-### Automatic Windows User Detection
-
-The installer should automatically detect
-
-```
-C:\Users\<username>
-```
-
-Users can override it if necessary.
-
----
 
 ### Automatic Windows Terminal Profile Detection
 

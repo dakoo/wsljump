@@ -59,19 +59,9 @@ chmod +x setup_jump.sh
 ./setup_jump.sh
 ```
 
-The installer will ask for:
+The installer detects your Windows PowerShell profile and home directory automatically (via PowerShell itself, so it works whether your profile lives at the default `C:\Users\<name>` or somewhere redirected, e.g. a Windows VM with a shared/relocated Documents folder).
 
-```
-Windows username:
-```
-
-Example:
-
-```
-bryson
-```
-
-and
+It will ask for:
 
 ```
 Windows Terminal Ubuntu profile name:
@@ -170,6 +160,30 @@ d - work
 
 ---
 
+### Tab Completion
+
+Both the WSL and PowerShell helpers support Tab completion of existing aliases.
+
+```
+d pro<TAB>
+```
+
+```
+project
+```
+
+Completion also works when removing an alias.
+
+```
+d - pro<TAB>
+```
+
+```
+d - project
+```
+
+---
+
 ## Shared Alias Database
 
 Both environments share the same database.
@@ -247,6 +261,7 @@ and enter the new profile name.
 - Requires Windows Terminal.
 - Opening a directory in the other environment always creates a new terminal tab.
 - Alias names are case-sensitive.
+- In PowerShell, pressing Tab immediately after `d - ` with no characters typed falls back to normal file completion instead of suggesting aliases (a quirk of how PowerShell tokenizes a bare `-`). Typing at least one character of the alias first (`d - pro<TAB>`) completes correctly.
 
 ---
 

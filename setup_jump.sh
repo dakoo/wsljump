@@ -15,70 +15,154 @@ echo " Jump Directory Installer"
 echo "========================================"
 echo
 
-read -rp "Windows username: " WINUSER
+################################################################################
+# Escape a value for safe use as a sed replacement
+################################################################################
+
+sed_escape_replacement() {
+    printf '%s' "$1" | sed -e 's/[\&]/\\&/g'
+}
+
+################################################################################
+# Detect Windows paths via PowerShell
+################################################################################
+
+echo "Detecting Windows environment..."
+
+if ! command -v powershell.exe >/dev/null 2>&1; then
+    echo "ERROR: powershell.exe not found. Is WSL interop enabled?"
+    exit 1
+fi
+
+WIN_PROFILE_RAW=$(powershell.exe -NoProfile -Command '$PROFILE' | tr -d '\r')
+WIN_PROFILE_DIR_RAW=$(powershell.exe -NoProfile -Command 'Split-Path $PROFILE -Parent' | tr -d '\r')
+WIN_HOME_RAW=$(powershell.exe -NoProfile -Command '$env:USERPROFILE' | tr -d '\r')
+
+if [ -z "$WIN_PROFILE_RAW" ] || [ -z "$WIN_HOME_RAW" ]; then
+    echo "ERROR: Could not detect Windows PowerShell profile or home directory."
+    exit 1
+fi
+
+echo "  PowerShell profile: $WIN_PROFILE_RAW"
+echo "  Windows home:       $WIN_HOME_RAW"
+echo
+
 read -rp "Windows Terminal Ubuntu profile name: " WT_PROFILE
 
 echo
 
 ################################################################################
 # Paths
+#
+# The Windows-side profile directory is not always reachable for direct
+# read/write from WSL (e.g. a Documents folder redirected to a Parallels
+# shared folder). Windows-side files are therefore staged locally in WSL
+# and handed off to powershell.exe, which writes them using native
+# Windows I/O instead of the WSL/Windows filesystem bridge.
 ################################################################################
 
 WSL_INSTALL_DIR="$HOME/.jump"
 
 WSL_SCRIPT="$WSL_INSTALL_DIR/d_jump.sh"
 
-WIN_HOME="/mnt/c/Users/$WINUSER"
+STAGE_DIR="$WSL_INSTALL_DIR/.stage"
+
+STAGED_JUMP="$STAGE_DIR/jump.ps1"
+
+INSTALL_HELPER="$STAGE_DIR/install_helper.ps1"
+
+WIN_HOME="$(wslpath -u "$WIN_HOME_RAW")"
+
+PS_JUMP_WIN="$WIN_PROFILE_DIR_RAW\\jump.ps1"
 
 MAPFILE="$WIN_HOME/.dmap"
 
-PS_DIR="$WIN_HOME/Documents/PowerShell"
-
-PS_PROFILE="$PS_DIR/Microsoft.PowerShell_profile.ps1"
-
-PS_JUMP="$PS_DIR/jump.ps1"
+MAPFILE_WIN="$WIN_HOME_RAW\\.dmap"
 
 ################################################################################
 # Create directories
 ################################################################################
 
 mkdir -p "$WSL_INSTALL_DIR"
-mkdir -p "$PS_DIR"
+mkdir -p "$STAGE_DIR"
 
 ################################################################################
 # Generate WSL script
 ################################################################################
 
 sed \
-    -e "s/__WINDOWS_USER__/$WINUSER/g" \
-    -e "s/__WT_PROFILE__/$WT_PROFILE/g" \
+    -e "s#__DMAP_PATH__#$(sed_escape_replacement "$MAPFILE")#g" \
+    -e "s#__WT_PROFILE__#$(sed_escape_replacement "$WT_PROFILE")#g" \
     "$TEMPLATE_DIR/d_jump.sh.template" \
     > "$WSL_SCRIPT"
 
 chmod +x "$WSL_SCRIPT"
 
 ################################################################################
-# Generate PowerShell jump.ps1
+# Stage PowerShell jump.ps1
 ################################################################################
 
 sed \
-    -e "s/__WINDOWS_USER__/$WINUSER/g" \
-    -e "s/__WT_PROFILE__/$WT_PROFILE/g" \
+    -e "s#__DMAP_PATH__#$(sed_escape_replacement "$MAPFILE_WIN")#g" \
+    -e "s#__WT_PROFILE__#$(sed_escape_replacement "$WT_PROFILE")#g" \
     "$TEMPLATE_DIR/jump.ps1.template" \
-    > "$PS_JUMP"
+    > "$STAGED_JUMP"
 
 ################################################################################
-# Ensure PowerShell profile exists
+# Write the PowerShell install helper
+#
+# Copies the staged jump.ps1 into place and adds the profile import line,
+# using native Windows I/O so it works regardless of whether /mnt/c can
+# reach the destination directory.
 ################################################################################
 
-touch "$PS_PROFILE"
+cat > "$INSTALL_HELPER" <<'PS_EOF'
+param(
+    [string]$SourceJump,
+    [string]$DestJump,
+    [string]$ProfilePath
+)
 
-IMPORT_LINE='. "$HOME\Documents\PowerShell\jump.ps1"'
+$destDir = Split-Path $DestJump -Parent
 
-if ! grep -Fxq "$IMPORT_LINE" "$PS_PROFILE"; then
-    echo "" >> "$PS_PROFILE"
-    echo "# Jump Directory" >> "$PS_PROFILE"
-    echo "$IMPORT_LINE" >> "$PS_PROFILE"
+if (!(Test-Path -LiteralPath $destDir)) {
+    New-Item -ItemType Directory -Path $destDir -Force | Out-Null
+}
+
+Copy-Item -LiteralPath $SourceJump -Destination $DestJump -Force
+
+if (!(Test-Path -LiteralPath $ProfilePath)) {
+    New-Item -ItemType File -Path $ProfilePath -Force | Out-Null
+}
+
+$importLine = ". `"$DestJump`""
+
+$existing = Get-Content -Raw -LiteralPath $ProfilePath -ErrorAction SilentlyContinue
+
+if (-not $existing -or -not $existing.Contains($importLine)) {
+    Add-Content -LiteralPath $ProfilePath -Value ""
+    Add-Content -LiteralPath $ProfilePath -Value "# Jump Directory"
+    Add-Content -LiteralPath $ProfilePath -Value $importLine
+}
+
+if ((Test-Path -LiteralPath $DestJump) -and (Test-Path -LiteralPath $ProfilePath)) {
+    Write-Output "OK"
+} else {
+    Write-Output "FAILED"
+}
+PS_EOF
+
+STAGED_JUMP_UNC="$(wslpath -w "$STAGED_JUMP")"
+INSTALL_HELPER_UNC="$(wslpath -w "$INSTALL_HELPER")"
+
+PS_INSTALL_RESULT=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTALL_HELPER_UNC" \
+    -SourceJump "$STAGED_JUMP_UNC" \
+    -DestJump "$PS_JUMP_WIN" \
+    -ProfilePath "$WIN_PROFILE_RAW" | tr -d '\r')
+
+if [ "$PS_INSTALL_RESULT" != "OK" ]; then
+    echo "ERROR: Failed to install jump.ps1 or update the PowerShell profile."
+    exit 1
 fi
 
 ################################################################################
@@ -114,16 +198,6 @@ echo "Verifying installation..."
 
 [[ -f "$WSL_SCRIPT" ]] || {
     echo "ERROR: WSL script not found."
-    exit 1
-}
-
-[[ -f "$PS_JUMP" ]] || {
-    echo "ERROR: jump.ps1 not found."
-    exit 1
-}
-
-[[ -f "$PS_PROFILE" ]] || {
-    echo "ERROR: PowerShell profile not found."
     exit 1
 }
 
