@@ -90,8 +90,10 @@ The installer automatically
 
 Finally, restart
 
-- WSL
+- WSL — or, to keep using your current session, just run `source ~/.bashrc`
 - PowerShell
+
+`source ~/.bashrc` only affects the terminal you run it in — any other open WSL sessions still need their own restart (or their own `source ~/.bashrc`) to pick up the change.
 
 ---
 

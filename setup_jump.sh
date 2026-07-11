@@ -234,7 +234,7 @@ echo " Installation completed successfully."
 echo "========================================"
 echo
 echo "Restart:"
-echo "  • WSL"
+echo "  • WSL       (or just run: source ~/.bashrc)"
 echo "  • PowerShell"
 echo
 echo "Then test:"
