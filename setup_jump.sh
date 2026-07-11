@@ -177,18 +177,25 @@ if [ "$PS_INSTALL_RESULT" != "OK" ]; then
 fi
 
 ################################################################################
-# Ensure bashrc sources script
+# Ensure bashrc and zshrc source script
+#
+# d_jump.sh.template is bash/zsh-compatible, so both rc files are wired up
+# the same way regardless of which shell is currently in use.
 ################################################################################
 
 SOURCE_LINE='source ~/.jump/d_jump.sh'
 
-touch "$HOME/.bashrc"
+for RC_FILE in "$HOME/.bashrc" "$HOME/.zshrc"; do
 
-if ! grep -Fxq "$SOURCE_LINE" "$HOME/.bashrc"; then
-    echo "" >> "$HOME/.bashrc"
-    echo "# Jump Directory" >> "$HOME/.bashrc"
-    echo "$SOURCE_LINE" >> "$HOME/.bashrc"
-fi
+    touch "$RC_FILE"
+
+    if ! grep -Fxq "$SOURCE_LINE" "$RC_FILE"; then
+        echo "" >> "$RC_FILE"
+        echo "# Jump Directory" >> "$RC_FILE"
+        echo "$SOURCE_LINE" >> "$RC_FILE"
+    fi
+
+done
 
 ################################################################################
 # Reset alias database
@@ -234,7 +241,7 @@ echo " Installation completed successfully."
 echo "========================================"
 echo
 echo "Restart:"
-echo "  • WSL       (or just run: source ~/.bashrc)"
+echo "  • WSL       (or just run: source ~/.bashrc / source ~/.zshrc)"
 echo "  • PowerShell"
 echo
 echo "Then test:"

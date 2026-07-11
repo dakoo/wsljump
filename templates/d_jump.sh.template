@@ -18,12 +18,21 @@ _d_recordVisit() {
 
     local name="$1"
 
-    { echo "$name"; cat "$_d_histFile" 2>/dev/null; } | tr -d '\r' | head -n 20 > "${_d_histFile}.tmp"
+    { printf '%s\n' "$name"; cat "$_d_histFile" 2>/dev/null; } | tr -d '\r' | head -n 20 > "${_d_histFile}.tmp"
 
     mv "${_d_histFile}.tmp" "$_d_histFile"
 }
 
 d() {
+
+    # zsh indexes arrays from 1 by default, which would silently break the
+    # history selection below (d r). `emulate -L bash` makes this function
+    # behave like bash (0-indexed arrays, matching test semantics) and
+    # reverts automatically on return, so bash and zsh share this one
+    # implementation instead of needing separate scripts.
+    if [ -n "$ZSH_VERSION" ]; then
+        emulate -L bash
+    fi
 
     ###########################################################################
     # List aliases
@@ -39,7 +48,7 @@ d() {
     if [ "$1" = "+" ]; then
 
         local aliasName
-        aliasName=$(echo "$2" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+        aliasName=$(printf '%s\n' "$2" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 
         if [ -z "$aliasName" ]; then
             echo "Usage: d + <alias>"
@@ -51,7 +60,7 @@ d() {
             return 1
         fi
 
-        echo "$aliasName = $(pwd)" >> "$_d_mapFile"
+        printf '%s = %s\n' "$aliasName" "$(pwd)" >> "$_d_mapFile"
 
         echo "Added: $aliasName -> $(pwd)"
 
@@ -91,8 +100,8 @@ d() {
 
         while IFS='=' read -r name target; do
 
-            name=$(echo "$name" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
-            target=$(echo "$target" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
+            name=$(printf '%s\n' "$name" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
+            target=$(printf '%s\n' "$target" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
 
             if [ -z "$name" ]; then
                 continue
@@ -114,9 +123,11 @@ d() {
                 continue
             fi
 
-            if [[ "$target" =~ ^[A-Za-z]:\\ ]]; then
-                continue
-            fi
+            case "$target" in
+                [A-Za-z]:\\*)
+                    continue
+                    ;;
+            esac
 
             if [ ! -d "$target" ]; then
                 echo "Directory no longer exists: $name -> $target"
@@ -209,7 +220,11 @@ d() {
 
         local choice
 
-        read -rp "Jump to [1]: " choice
+        # `read -p` prints a prompt in bash but reads from a coprocess in
+        # zsh (a real, emulate-proof incompatibility), so the prompt is
+        # printed separately here to keep this portable.
+        printf '%s' "Jump to [1]: "
+        read -r choice
 
         choice="${choice:-1}"
 
@@ -237,7 +252,7 @@ d() {
 
     local target
 
-    target=$(echo "$line" \
+    target=$(printf '%s\n' "$line" \
         | cut -d= -f2 \
         | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
         | tr -d '\r')
@@ -247,12 +262,14 @@ d() {
     ###########################################################################
     # Windows path
     ###########################################################################
-    if [[ "$target" =~ ^[A-Za-z]:\\ ]]; then
+    case "$target" in
+        [A-Za-z]:\\*)
 
-        wt.exe nt -d "$target"
+            wt.exe nt -d "$target"
 
-        return
-    fi
+            return
+            ;;
+    esac
 
     ###########################################################################
     # WSL path
@@ -264,7 +281,21 @@ d() {
 # Tab completion
 ###############################################################################
 
+# `complete` and COMP_* are bash builtins/variables. bashcompinit teaches
+# zsh to understand them, so the same completion function works unmodified
+# in both shells. bashcompinit itself is built on zsh's native completion
+# system, so compinit must run first or `complete` fails with "command not
+# found: compdef".
+if [ -n "$ZSH_VERSION" ]; then
+    autoload -Uz compinit && compinit -u
+    autoload -Uz bashcompinit && bashcompinit
+fi
+
 _d_complete() {
+
+    if [ -n "$ZSH_VERSION" ]; then
+        emulate -L bash
+    fi
 
     local cur prev candidates
 

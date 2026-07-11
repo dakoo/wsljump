@@ -23,7 +23,7 @@ With a single command (`d`), you can bookmark frequently used directories and ju
 - Windows Terminal
 - WSL (Ubuntu or another supported distribution)
 - PowerShell 7 or Windows PowerShell
-- Bash
+- Bash or Zsh
 
 ---
 
@@ -57,6 +57,8 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/dakoo/wsljump/main/insta
 
 This downloads the repository to a temporary directory, runs the installer, and cleans up afterward — nothing but the generated helper scripts is left on disk.
 
+The command explicitly invokes `bash`, so it works the same whether your interactive shell is Bash or Zsh — the installer wires up both `.bashrc` and `.zshrc` regardless of which one you're currently using.
+
 ### Option 2: Clone the repository
 
 If you'd rather keep a local copy of the source (for example, to inspect it first or to make your own changes), clone it inside WSL instead:
@@ -86,15 +88,15 @@ The installer automatically
 - installs the WSL helper
 - installs the PowerShell helper
 - updates your PowerShell profile
-- updates your `.bashrc`
+- updates your `.bashrc` and `.zshrc`
 - creates a shared alias database
 
 Finally, restart
 
-- WSL — or, to keep using your current session, just run `source ~/.bashrc`
+- WSL — or, to keep using your current session, just run `source ~/.bashrc` (Bash) or `source ~/.zshrc` (Zsh)
 - PowerShell
 
-`source ~/.bashrc` only affects the terminal you run it in — any other open WSL sessions still need their own restart (or their own `source ~/.bashrc`) to pick up the change.
+`source ~/.bashrc` / `source ~/.zshrc` only affects the terminal you run it in — any other open WSL sessions still need their own restart (or their own `source`) to pick up the change.
 
 ---
 
@@ -307,7 +309,7 @@ Simply run the [installation](#installation) command again.
 
 The helper scripts are regenerated.
 
-The PowerShell profile and `.bashrc` are updated only if necessary.
+The PowerShell profile, `.bashrc`, and `.zshrc` are updated only if necessary.
 
 The alias database (`.dmap`) is recreated during installation.
 
