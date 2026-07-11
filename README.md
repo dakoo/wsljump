@@ -64,14 +64,10 @@ The installer detects your Windows PowerShell profile and home directory automat
 It will ask for:
 
 ```
-Windows Terminal Ubuntu profile name:
+Windows Terminal Ubuntu profile name [Ubuntu-26.04]:
 ```
 
-Example:
-
-```
-Ubuntu-26.04
-```
+The bracketed value is your current WSL distro name (`$WSL_DISTRO_NAME`), shown as a default. Press Enter to accept it, or type a different profile name to override.
 
 The installer automatically
 

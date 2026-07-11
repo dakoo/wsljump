@@ -47,7 +47,12 @@ echo "  PowerShell profile: $WIN_PROFILE_RAW"
 echo "  Windows home:       $WIN_HOME_RAW"
 echo
 
-read -rp "Windows Terminal Ubuntu profile name: " WT_PROFILE
+if [ -n "$WSL_DISTRO_NAME" ]; then
+    read -rp "Windows Terminal Ubuntu profile name [$WSL_DISTRO_NAME]: " WT_PROFILE
+    WT_PROFILE="${WT_PROFILE:-$WSL_DISTRO_NAME}"
+else
+    read -rp "Windows Terminal Ubuntu profile name: " WT_PROFILE
+fi
 
 echo
 
