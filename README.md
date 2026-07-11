@@ -31,6 +31,7 @@ With a single command (`d`), you can bookmark frequently used directories and ju
 ```
 jump/
 │
+├── install.sh
 ├── setup_jump.sh
 ├── README.md
 │
@@ -43,21 +44,31 @@ jump/
 
 ## Installation
 
-Clone the repository inside WSL.
+Both options below are run **inside WSL**, not PowerShell. The installer talks to PowerShell on your behalf (via `powershell.exe`) to set up the Windows side.
+
+### Option 1: One-line install
+
+From your WSL shell:
 
 ```bash
-git clone https://github.com/<your-account>/jump.git
-
-cd jump
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/dakoo/wsljump/main/install.sh)"
 ```
 
-Run the installer.
+This downloads the repository to a temporary directory, runs the installer, and cleans up afterward — nothing but the generated helper scripts is left on disk.
+
+### Option 2: Clone the repository
+
+If you'd rather keep a local copy of the source (for example, to inspect it first or to make your own changes), clone it inside WSL instead:
 
 ```bash
-chmod +x setup_jump.sh
+git clone https://github.com/dakoo/wsljump.git
+
+cd wsljump
 
 ./setup_jump.sh
 ```
+
+---
 
 The installer detects your Windows PowerShell profile and home directory automatically (via PowerShell itself, so it works whether your profile lives at the default `C:\Users\<name>` or somewhere redirected, e.g. a Windows VM with a shared/relocated Documents folder).
 
@@ -266,13 +277,7 @@ It stores up to 20 recently visited aliases, most recent first. `d r` reads it, 
 
 The installer is idempotent.
 
-Simply run
-
-```bash
-./setup_jump.sh
-```
-
-again.
+Simply run the [installation](#installation) command again.
 
 The helper scripts are regenerated.
 
@@ -284,13 +289,7 @@ The alias database (`.dmap`) is recreated during installation.
 
 ## Customization
 
-If your Windows Terminal profile name changes, simply rerun
-
-```bash
-./setup_jump.sh
-```
-
-and enter the new profile name.
+If your Windows Terminal profile name changes, simply rerun the [installation](#installation) command and enter the new profile name.
 
 ---
 
