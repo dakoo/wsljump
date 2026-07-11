@@ -11,6 +11,7 @@ With a single command (`d`), you can bookmark frequently used directories and ju
 - Shared alias database between Windows and WSL
 - Jump to bookmarked directories with a single command
 - Automatic environment switching
+- Detects invalid aliases (missing targets, dead directories, duplicates)
 - Simple installation
 - Idempotent installer (safe to run multiple times)
 
@@ -168,6 +169,29 @@ a new Windows PowerShell tab is opened in Windows Terminal.
 ```
 d - work
 ```
+
+---
+
+### Validate aliases
+
+```
+d validate
+```
+
+Checks every alias for a missing target, a name defined more than once, and (for paths native to the shell you're running in) a target directory that no longer exists.
+
+`d validate` never modifies `.dmap` — it only reports. Remove a stale alias yourself with `d - <alias>`.
+
+Example
+
+```
+$ d validate
+Missing target: work
+Duplicate alias: docs
+Directory no longer exists: old-project -> /home/bryson/old-project
+```
+
+Because a Windows path can't be checked for existence from WSL (and a WSL path can't be checked from PowerShell), the "directory no longer exists" check only covers paths native to the shell you ran `d validate` in. Run it from both shells to fully validate a shared `.dmap`.
 
 ---
 

@@ -110,6 +110,65 @@ function d {
     }
 
     ###########################################################################
+    # Validate aliases
+    #
+    # Reports aliases with a missing target, a target directory that no
+    # longer exists, or a name defined more than once. Only Windows paths
+    # can be checked for existence from this shell; WSL paths are skipped
+    # since they are not reliably reachable from here.
+    ###########################################################################
+    if ($action -eq "validate") {
+
+        $issues = 0
+        $seenNames = @()
+
+        foreach ($entry in Get-Content $global:d_mapFile) {
+
+            if ([string]::IsNullOrWhiteSpace($entry)) {
+                continue
+            }
+
+            $parts = $entry -split '=', 2
+
+            $name = $parts[0].Trim()
+            $target = if ($parts.Count -gt 1) { $parts[1].Trim() } else { "" }
+
+            if (-not $name) {
+                continue
+            }
+
+            if ($seenNames -contains $name) {
+                Write-Host "Duplicate alias: $name"
+                $issues++
+                continue
+            }
+
+            $seenNames += $name
+
+            if (-not $target) {
+                Write-Host "Missing target: $name"
+                $issues++
+                continue
+            }
+
+            if ($target.StartsWith("/")) {
+                continue
+            }
+
+            if (-not (Test-Path $target)) {
+                Write-Host "Directory no longer exists: $name -> $target"
+                $issues++
+            }
+        }
+
+        if ($issues -eq 0) {
+            Write-Host "All aliases valid."
+        }
+
+        return
+    }
+
+    ###########################################################################
     # Recent history
     #
     # The top history entry is wherever the last "d <alias>" jump landed, i.e.

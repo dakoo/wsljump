@@ -76,6 +76,63 @@ d() {
     fi
 
     ###########################################################################
+    # Validate aliases
+    #
+    # Reports aliases with a missing target, a target directory that no
+    # longer exists, or a name defined more than once. Only WSL paths can be
+    # checked for existence from this shell; Windows paths are skipped since
+    # they are not reliably reachable from here.
+    ###########################################################################
+    if [ "$1" = "validate" ]; then
+
+        local issues=0
+        local seenNames=""
+        local name target
+
+        while IFS='=' read -r name target; do
+
+            name=$(echo "$name" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
+            target=$(echo "$target" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | tr -d '\r')
+
+            if [ -z "$name" ]; then
+                continue
+            fi
+
+            case " $seenNames " in
+                *" $name "*)
+                    echo "Duplicate alias: $name"
+                    issues=$((issues + 1))
+                    continue
+                    ;;
+            esac
+
+            seenNames="$seenNames $name"
+
+            if [ -z "$target" ]; then
+                echo "Missing target: $name"
+                issues=$((issues + 1))
+                continue
+            fi
+
+            if [[ "$target" =~ ^[A-Za-z]:\\ ]]; then
+                continue
+            fi
+
+            if [ ! -d "$target" ]; then
+                echo "Directory no longer exists: $name -> $target"
+                issues=$((issues + 1))
+            fi
+
+        done < "$_d_mapFile"
+
+        if [ "$issues" -eq 0 ]; then
+            echo "All aliases valid."
+        fi
+
+        return
+    fi
+
+    ###########################################################################
     # Recent history
     #
     # The top history entry is wherever the last "d <alias>" jump landed, i.e.

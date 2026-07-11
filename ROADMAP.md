@@ -121,22 +121,6 @@ The user selects one.
 
 ---
 
-### Alias Validation
-
-Detect invalid aliases.
-
-Example
-
-```
-Missing target
-
-Directory no longer exists
-
-Duplicate aliases
-```
-
----
-
 ### Import / Export
 
 ```
