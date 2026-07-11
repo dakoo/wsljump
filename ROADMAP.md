@@ -215,16 +215,6 @@ could optionally launch an interactive selector.
 
 ---
 
-### VS Code Integration
-
-```
-d code project
-```
-
-Open the directory directly in VS Code.
-
----
-
 ## Guiding Principle
 
 Every new feature should satisfy at least one of the following:
