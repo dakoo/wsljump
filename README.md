@@ -114,6 +114,8 @@ Example
 Added: work -> /home/bryson/work
 ```
 
+Leading/trailing whitespace in the alias name is trimmed before it's stored.
+
 ---
 
 ### Jump
@@ -223,6 +225,8 @@ docs = C:\Users\bryson\Documents
 
 project = /mnt/c/src/project
 ```
+
+The PowerShell side writes new entries as UTF-8 without a byte-order-mark, so the file stays plain, readable text no matter which shell added a given line.
 
 ---
 

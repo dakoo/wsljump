@@ -2,46 +2,6 @@
 
 ## Version 1.1
 
-### Help
-
-```
-d --help
-```
-
-Example
-
-```
-Usage
-
-d
-    List aliases
-
-d + <alias>
-    Add current directory
-
-d - <alias>
-    Remove alias
-
-d <alias>
-    Jump
-```
-
----
-
-### Version
-
-```
-d --version
-```
-
-Example
-
-```
-wsljump 1.1.0
-```
-
----
-
 ### Recent Aliases
 
 ```
@@ -66,7 +26,7 @@ Jump to [1]: <Enter>
 
 jumps to `project`.
 
-`r` is a reserved bare-word keyword, not a `-r` flag. Any unquoted `-<letter>` token (`-h`, `-r`, `--`, ...) is unsafe in PowerShell: if it doesn't match a declared parameter name, PowerShell silently drops it instead of erroring or passing it through as a value, so the flag never reaches the function. A bare word like `r` sidesteps this entirely and works identically in both shells. `h` is reserved the same way for the future `d h` help command (see `d --help` below, which may be superseded by this).
+`r` is a reserved bare-word keyword, not a `-r` flag. Any unquoted `-<letter>` token (`-h`, `-r`, `--`, ...) is unsafe in PowerShell: if it doesn't match a declared parameter name, PowerShell silently drops it instead of erroring or passing it through as a value, so the flag never reaches the function. A bare word like `r` sidesteps this entirely and works identically in both shells.
 
 ---
 
