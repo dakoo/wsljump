@@ -4,8 +4,24 @@
 # -----------------------------------------------------------------------------
 
 _d_mapFile="__DMAP_PATH__"
+_d_histFile="__DHIST_PATH__"
 
 touch "$_d_mapFile"
+touch "$_d_histFile"
+
+###############################################################################
+# Record a visited alias at the top of the history file, most recent first,
+# capped at 20 entries so the file stays small.
+###############################################################################
+
+_d_recordVisit() {
+
+    local name="$1"
+
+    { echo "$name"; cat "$_d_histFile" 2>/dev/null; } | tr -d '\r' | head -n 20 > "${_d_histFile}.tmp"
+
+    mv "${_d_histFile}.tmp" "$_d_histFile"
+}
 
 d() {
 
@@ -22,19 +38,22 @@ d() {
     ###########################################################################
     if [ "$1" = "+" ]; then
 
-        if [ -z "$2" ]; then
+        local aliasName
+        aliasName=$(echo "$2" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+        if [ -z "$aliasName" ]; then
             echo "Usage: d + <alias>"
             return 1
         fi
 
-        if LC_ALL=C grep -q "^$2 = " "$_d_mapFile"; then
-            echo "Alias '$2' already exists."
+        if LC_ALL=C grep -q "^$aliasName = " "$_d_mapFile"; then
+            echo "Alias '$aliasName' already exists."
             return 1
         fi
 
-        echo "$2 = $(pwd)" >> "$_d_mapFile"
+        echo "$aliasName = $(pwd)" >> "$_d_mapFile"
 
-        echo "Added: $2 -> $(pwd)"
+        echo "Added: $aliasName -> $(pwd)"
 
         return
     fi
@@ -57,6 +76,97 @@ d() {
     fi
 
     ###########################################################################
+    # Recent history
+    #
+    # The top history entry is wherever the last "d <alias>" jump landed, i.e.
+    # the current alias. It is shown for context but excluded from the
+    # selectable list, since jumping to where you already are is a no-op. The
+    # "most recent" choice is therefore the alias visited just before that.
+    ###########################################################################
+    if [ "$1" = "r" ]; then
+
+        if [ ! -s "$_d_histFile" ]; then
+            echo "No history yet."
+            return
+        fi
+
+        local current=""
+        local seen=""
+        local entry
+        local -a names=()
+
+        while IFS= read -r entry; do
+
+            if [ -z "$entry" ]; then
+                continue
+            fi
+
+            if [ -z "$current" ]; then
+                current="$entry"
+                continue
+            fi
+
+            if [ "$entry" = "$current" ]; then
+                continue
+            fi
+
+            case " $seen " in
+                *" $entry "*)
+                    continue
+                    ;;
+            esac
+
+            seen="$seen $entry"
+            names+=("$entry")
+
+            if [ "${#names[@]}" -ge 5 ]; then
+                break
+            fi
+
+        done < <(tr -d '\r' < "$_d_histFile")
+
+        if [ -n "$current" ]; then
+            echo "Current: $current"
+            echo
+        fi
+
+        if [ "${#names[@]}" -eq 0 ]; then
+            echo "No other recent aliases."
+            return
+        fi
+
+        local i=1
+
+        for entry in "${names[@]}"; do
+
+            if [ "$i" -eq 1 ]; then
+                echo "$i) $entry   (most recent)"
+            else
+                echo "$i) $entry"
+            fi
+
+            i=$((i + 1))
+        done
+
+        echo
+
+        local choice
+
+        read -rp "Jump to [1]: " choice
+
+        choice="${choice:-1}"
+
+        if ! [[ "$choice" =~ ^[0-9]+$ ]] || [ "$choice" -lt 1 ] || [ "$choice" -gt "${#names[@]}" ]; then
+            echo "Invalid selection."
+            return 1
+        fi
+
+        d "${names[$((choice - 1))]}"
+
+        return
+    fi
+
+    ###########################################################################
     # Lookup alias
     ###########################################################################
     local line
@@ -74,6 +184,8 @@ d() {
         | cut -d= -f2 \
         | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' \
         | tr -d '\r')
+
+    _d_recordVisit "$1"
 
     ###########################################################################
     # Windows path

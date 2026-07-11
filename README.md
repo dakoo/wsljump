@@ -156,6 +156,32 @@ d - work
 
 ---
 
+### Recent aliases
+
+```
+d r
+```
+
+`r` is a reserved keyword (like the planned `d h` for help), not a `-r` flag — unquoted `-<letter>` flags are unreliable in PowerShell (see Known Limitations).
+
+Shows where you currently are (the alias from your last jump), then the 5 aliases visited before that, deduplicated, and prompts for which one to jump to. Pressing Enter with no input jumps to the most recent of those (`1`) — the alias you were at just before the current one.
+
+Example
+
+```
+$ d r
+Current: work
+
+1) project   (most recent)
+2) docs
+
+Jump to [1]: <Enter>
+```
+
+jumps to `project`.
+
+---
+
 ### Tab Completion
 
 Both the WSL and PowerShell helpers support Tab completion of existing aliases.
@@ -197,6 +223,18 @@ docs = C:\Users\bryson\Documents
 
 project = /mnt/c/src/project
 ```
+
+---
+
+## Recent History
+
+Visits are also logged to a small history file, shared between environments the same way `.dmap` is:
+
+```
+C:\Users\<username>\.dhist
+```
+
+It stores up to 20 recently visited aliases, most recent first. `d r` reads it, deduplicates, and shows the top 5. Like `.dmap`, it is recreated each time `setup_jump.sh` runs.
 
 ---
 
@@ -258,6 +296,7 @@ and enter the new profile name.
 - Opening a directory in the other environment always creates a new terminal tab.
 - Alias names are case-sensitive.
 - In PowerShell, pressing Tab immediately after `d - ` with no characters typed falls back to normal file completion instead of suggesting aliases (a quirk of how PowerShell tokenizes a bare `-`). Typing at least one character of the alias first (`d - pro<TAB>`) completes correctly.
+- Action keywords (`r`, and the planned `h`) are bare words, not `-r`/`-h` flags. An unquoted `-<letter>` token that doesn't match a declared PowerShell parameter name is silently dropped rather than erroring or passing through as a value, so a dash-prefixed flag would never reach the function. Bare words avoid this entirely and work identically in both shells.
 
 ---
 

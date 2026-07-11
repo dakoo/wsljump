@@ -42,6 +42,34 @@ wsljump 1.1.0
 
 ---
 
+### Recent Aliases
+
+```
+d r
+```
+
+Shows where you currently are (the alias from your last jump), then the 5 aliases visited before that, deduplicated, and prompts for which one to jump to. Pressing Enter with no input defaults to the most recent of those (`1`) — the alias you were at just before the current one.
+
+Example
+
+```
+$ d r
+Current: linux
+
+1) project   (most recent)
+2) docs
+3) repo
+4) sdk
+
+Jump to [1]: <Enter>
+```
+
+jumps to `project`.
+
+`r` is a reserved bare-word keyword, not a `-r` flag. Any unquoted `-<letter>` token (`-h`, `-r`, `--`, ...) is unsafe in PowerShell: if it doesn't match a declared parameter name, PowerShell silently drops it instead of erroring or passing it through as a value, so the flag never reaches the function. A bare word like `r` sidesteps this entirely and works identically in both shells. `h` is reserved the same way for the future `d h` help command (see `d --help` below, which may be superseded by this).
+
+---
+
 ## Version 1.2
 
 ### Pretty Alias List
@@ -240,16 +268,6 @@ d
 ```
 
 could optionally launch an interactive selector.
-
----
-
-### Directory History
-
-```
-d --
-```
-
-could display recently visited aliases.
 
 ---
 

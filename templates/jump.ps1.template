@@ -4,9 +4,32 @@
 # -----------------------------------------------------------------------------
 
 $global:d_mapFile = "__DMAP_PATH__"
+$global:d_histFile = "__DHIST_PATH__"
 
 if (!(Test-Path $global:d_mapFile)) {
     New-Item $global:d_mapFile -ItemType File | Out-Null
+}
+
+if (!(Test-Path $global:d_histFile)) {
+    New-Item $global:d_histFile -ItemType File | Out-Null
+}
+
+###############################################################################
+# Record a visited alias at the top of the history file, most recent first,
+# capped at 20 entries so the file stays small.
+###############################################################################
+
+function _d_RecordVisit {
+
+    param([string]$Name)
+
+    $existing = @(Get-Content $global:d_histFile)
+
+    $updated = @($Name) + $existing
+
+    $updated = $updated | Select-Object -First 20
+
+    Set-Content -Path $global:d_histFile -Value $updated
 }
 
 function d {
@@ -31,6 +54,8 @@ function d {
     ###########################################################################
     if ($action -eq "+") {
 
+        $aliasName = $aliasName.Trim()
+
         if (-not $aliasName) {
             Write-Host "Usage: d + <alias>"
             return
@@ -46,8 +71,13 @@ function d {
             return
         }
 
-        "$aliasName = $(Get-Location)" |
-            Add-Content $global:d_mapFile -Encoding UTF8
+        # AppendAllText (rather than Add-Content -Encoding UTF8) avoids writing
+        # a UTF-8 byte-order-mark, which Add-Content emits whenever the target
+        # file is empty — corrupting the first alias line ever written.
+        [System.IO.File]::AppendAllText(
+            $global:d_mapFile,
+            "$aliasName = $(Get-Location)`r`n",
+            (New-Object System.Text.UTF8Encoding($false)))
 
         Write-Host "Added: $aliasName -> $(Get-Location)"
 
@@ -80,6 +110,95 @@ function d {
     }
 
     ###########################################################################
+    # Recent history
+    #
+    # The top history entry is wherever the last "d <alias>" jump landed, i.e.
+    # the current alias. It is shown for context but excluded from the
+    # selectable list, since jumping to where you already are is a no-op. The
+    # "most recent" choice is therefore the alias visited just before that.
+    ###########################################################################
+    if ($action -eq "r") {
+
+        if ((Get-Item $global:d_histFile).Length -eq 0) {
+
+            Write-Host "No history yet."
+
+            return
+        }
+
+        $current = $null
+        $seen = @()
+        $names = @()
+
+        foreach ($entry in Get-Content $global:d_histFile) {
+
+            if ([string]::IsNullOrEmpty($entry)) {
+                continue
+            }
+
+            if ($null -eq $current) {
+                $current = $entry
+                continue
+            }
+
+            if ($entry -eq $current) {
+                continue
+            }
+
+            if ($seen -contains $entry) {
+                continue
+            }
+
+            $seen += $entry
+            $names += $entry
+
+            if ($names.Count -ge 5) {
+                break
+            }
+        }
+
+        if ($current) {
+            Write-Host "Current: $current"
+            Write-Host ""
+        }
+
+        if ($names.Count -eq 0) {
+            Write-Host "No other recent aliases."
+            return
+        }
+
+        for ($i = 0; $i -lt $names.Count; $i++) {
+
+            if ($i -eq 0) {
+                Write-Host "$($i + 1)) $($names[$i])   (most recent)"
+            } else {
+                Write-Host "$($i + 1)) $($names[$i])"
+            }
+        }
+
+        Write-Host ""
+
+        $choice = Read-Host "Jump to [1]"
+
+        if ([string]::IsNullOrWhiteSpace($choice)) {
+            $choice = "1"
+        }
+
+        $choiceNum = 0
+
+        if (-not [int]::TryParse($choice, [ref]$choiceNum) -or $choiceNum -lt 1 -or $choiceNum -gt $names.Count) {
+
+            Write-Host "Invalid selection."
+
+            return
+        }
+
+        d $names[$choiceNum - 1]
+
+        return
+    }
+
+    ###########################################################################
     # Lookup alias
     ###########################################################################
     $line = Get-Content $global:d_mapFile |
@@ -93,6 +212,8 @@ function d {
     }
 
     $target = ($line -split '=',2)[1].Trim()
+
+    _d_RecordVisit $action
 
     ###########################################################################
     # WSL path

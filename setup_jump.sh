@@ -84,6 +84,10 @@ MAPFILE="$WIN_HOME/.dmap"
 
 MAPFILE_WIN="$WIN_HOME_RAW\\.dmap"
 
+HISTFILE="$WIN_HOME/.dhist"
+
+HISTFILE_WIN="$WIN_HOME_RAW\\.dhist"
+
 ################################################################################
 # Create directories
 ################################################################################
@@ -97,6 +101,7 @@ mkdir -p "$STAGE_DIR"
 
 sed \
     -e "s#__DMAP_PATH__#$(sed_escape_replacement "$MAPFILE")#g" \
+    -e "s#__DHIST_PATH__#$(sed_escape_replacement "$HISTFILE")#g" \
     -e "s#__WT_PROFILE__#$(sed_escape_replacement "$WT_PROFILE")#g" \
     "$TEMPLATE_DIR/d_jump.sh.template" \
     > "$WSL_SCRIPT"
@@ -109,6 +114,7 @@ chmod +x "$WSL_SCRIPT"
 
 sed \
     -e "s#__DMAP_PATH__#$(sed_escape_replacement "$MAPFILE_WIN")#g" \
+    -e "s#__DHIST_PATH__#$(sed_escape_replacement "$HISTFILE_WIN")#g" \
     -e "s#__WT_PROFILE__#$(sed_escape_replacement "$WT_PROFILE")#g" \
     "$TEMPLATE_DIR/jump.ps1.template" \
     > "$STAGED_JUMP"
@@ -193,6 +199,13 @@ echo "Initializing alias database..."
 
 rm -f "$MAPFILE"
 touch "$MAPFILE"
+
+################################################################################
+# Reset history file
+################################################################################
+
+rm -f "$HISTFILE"
+touch "$HISTFILE"
 
 ################################################################################
 # Verify installation
